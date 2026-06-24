@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Insights</title>
+    <meta name="description" content="Stay up to date with the latest BigQuery release notes and easily share updates with your network.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-bolt logo-icon"></i>
+                    <h2>BQ Release Insights</h2>
+                </div>
+                <p class="subtitle">Google BigQuery Changelog Tracker</p>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="stats-section">
+                <div class="stat-card">
+                    <span class="stat-label">Total Updates</span>
+                    <span class="stat-value" id="stat-total">-</span>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-card small">
+                        <span class="stat-label">Features</span>
+                        <span class="stat-value text-feature" id="stat-features">-</span>
+                    </div>
+                    <div class="stat-card small">
+                        <span class="stat-label">Announcements</span>
+                        <span class="stat-value text-announce" id="stat-announcements">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="controls-panel">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates...">
+                </div>
+
+                <div class="filter-section">
+                    <h3>Filter by Category</h3>
+                    <div class="filter-pills" id="category-filters">
+                        <button class="pill active" data-category="all">
+                            <span>All</span>
+                            <span class="count" id="count-all">0</span>
+                        </button>
+                        <button class="pill" data-category="Feature">
+                            <span class="dot dot-feature"></span>
+                            <span>Features</span>
+                            <span class="count" id="count-feature">0</span>
+                        </button>
+                        <button class="pill" data-category="Announcement">
+                            <span class="dot dot-announce"></span>
+                            <span>Announcements</span>
+                            <span class="count" id="count-announce">0</span>
+                        </button>
+                        <button class="pill" data-category="Bug Fix">
+                            <span class="dot dot-bug"></span>
+                            <span>Bug Fixes</span>
+                            <span class="count" id="count-bug">0</span>
+                        </button>
+                        <button class="pill" data-category="Deprecation">
+                            <span class="dot dot-deprecate"></span>
+                            <span>Deprecations</span>
+                            <span class="count" id="count-deprecate">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Footer -->
+            <div class="sidebar-footer">
+                <div class="sync-info">
+                    <span class="label">Last Synced</span>
+                    <span class="time" id="sync-time">Never</span>
+                </div>
+                <div class="feed-source">
+                    <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-solid fa-rss"></i> RSS Source Feed
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumbs">
+                    <span>Dashboard</span>
+                    <i class="fa-solid fa-chevron-right separator"></i>
+                    <span class="active">Release Notes</span>
+                </div>
+                <button id="refresh-btn" class="btn-refresh" title="Refresh Release Notes">
+                    <i class="fa-solid fa-rotate refresh-icon" id="spinner"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </header>
+
+            <div class="content-body">
+                <!-- Welcome Banner -->
+                <div class="welcome-banner">
+                    <div class="welcome-text">
+                        <h1>BigQuery Release Updates</h1>
+                        <p>Browse official BigQuery release logs, filter by feature types, and select any item to share directly to Twitter.</p>
+                    </div>
+                    <div class="welcome-glow"></div>
+                </div>
+
+                <!-- Updates List / Grid -->
+                <div class="updates-grid" id="updates-container">
+                    <!-- Shimmer Loading placeholders -->
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Slide Drawer for Tweeting -->
+        <div class="tweet-drawer" id="tweet-drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">
+                    <i class="fa-brands fa-x-twitter twitter-logo"></i>
+                    <h3>Tweet Composer</h3>
+                </div>
+                <button class="btn-close" id="drawer-close" title="Close Drawer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="drawer-body">
+                <div class="selected-preview">
+                    <span class="preview-label">Selected Update</span>
+                    <div class="preview-card">
+                        <div class="preview-meta">
+                            <span class="badge" id="preview-badge">-</span>
+                            <span class="date" id="preview-date">-</span>
+                        </div>
+                        <p class="preview-text" id="preview-snippet">-</p>
+                    </div>
+                </div>
+
+                <div class="composer-section">
+                    <div class="composer-header">
+                        <label for="tweet-textarea">Customize Tweet</label>
+                        <span class="char-count" id="char-count">0 / 280</span>
+                    </div>
+                    <textarea id="tweet-textarea" rows="8" placeholder="What's happening?"></textarea>
+                    
+                    <!-- Quick templates -->
+                    <div class="template-selector">
+                        <span class="label">Templates</span>
+                        <div class="template-options">
+                            <button class="btn-template active" data-template="standard">Standard</button>
+                            <button class="btn-template" data-template="hype">Hype</button>
+                            <button class="btn-template" data-template="minimal">Minimal</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="drawer-footer">
+                <button class="btn-cancel" id="drawer-cancel">Cancel</button>
+                <button class="btn-tweet" id="btn-post-tweet">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <span>Share on X</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Backdrop for mobile drawer overlay -->
+        <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
